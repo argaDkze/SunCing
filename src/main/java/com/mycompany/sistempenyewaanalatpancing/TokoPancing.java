@@ -43,6 +43,28 @@ public class TokoPancing {
         Alatpancing.catatAlatBaru();
     }
 
+    public void hapusAlat(Alatpancing alat) throws AlatTidakDitemukanException {
+        if (alat == null || !daftarAlat.remove(alat)) {
+            throw new AlatTidakDitemukanException("Alat yang akan dihapus tidak ditemukan!");
+        }
+        Alatpancing.catatAlatDihapus();
+    }
+
+    public void hapusAnggota(String id) throws DataTidakValidException {
+        if (id == null || dataAnggota.remove(id.trim().toUpperCase()) == null) {
+            throw new DataTidakValidException("Anggota dengan ID tersebut tidak ditemukan!");
+        }
+    }
+
+    public boolean emailSudahDipakai(String email) {
+        for (Anggota a : dataAnggota.values()) {
+            if (a.getEmail().equalsIgnoreCase(email.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean kodeSudahAda(String kode) {
         for (int i = 0; i < daftarAlat.size(); i++) {
             if (daftarAlat.get(i).getKode().equalsIgnoreCase(kode.trim())) {
@@ -136,7 +158,7 @@ public class TokoPancing {
         System.out.println("         -> Kemampuan: " + kemampuan);
     }
 
-    public void simpanDataKeFile() {
+    public boolean simpanDataKeFile() {
         try {
             FileOutputStream fileKeluar = new FileOutputStream(FILE_DATA);
             ObjectOutputStream mesinPembeku = new ObjectOutputStream(fileKeluar);
@@ -148,8 +170,10 @@ public class TokoPancing {
             mesinPembeku.close();
             System.out.println("Data berhasil disimpan ke " + FILE_DATA + " ("
                     + daftarAlat.size() + " alat, " + dataAnggota.size() + " anggota).");
+            return true;
         } catch (IOException e) {
             System.out.println("Gagal menyimpan data: " + e.getMessage());
+            return false;
         }
     }
 
@@ -242,5 +266,76 @@ public class TokoPancing {
             dataAnggota.get(id).tampilkanInfo();
         }
         System.out.println("=================================================");
+    }
+
+    // ===================== Method helper untuk GUI JavaFX =====================
+
+    public String getNamaToko() {
+        return namaToko;
+    }
+
+    public ArrayList<Alatpancing> getDaftarAlat() {
+        return new ArrayList<>(daftarAlat);
+    }
+
+    public ArrayList<Anggota> getDaftarAnggota() {
+        ArrayList<Anggota> hasil = new ArrayList<>(dataAnggota.values());
+        hasil.sort(Comparator.comparing(Anggota::getId));
+        return hasil;
+    }
+
+    // Pencarian "live" untuk GUI: tidak melempar exception, kata kunci kosong = semua alat
+    public ArrayList<Alatpancing> filterAlat(String kataKunci, String jenis) {
+        String kunci = (kataKunci == null) ? "" : kataKunci.trim().toLowerCase();
+        boolean semuaJenis = (jenis == null || jenis.equals("Semua"));
+        ArrayList<Alatpancing> hasil = new ArrayList<>();
+        for (Alatpancing alat : daftarAlat) {
+            boolean cocokJenis = semuaJenis || alat.getJenis().equalsIgnoreCase(jenis);
+            boolean cocokKunci = kunci.isEmpty()
+                    || alat.getKode().toLowerCase().contains(kunci)
+                    || alat.getNama().toLowerCase().contains(kunci)
+                    || alat.getJenis().toLowerCase().contains(kunci);
+            if (cocokJenis && cocokKunci) {
+                hasil.add(alat);
+            }
+        }
+        return hasil;
+    }
+
+    public String getDaftarAnggotaTeks() {
+        if (dataAnggota.isEmpty()) {
+            return "Belum ada data anggota.";
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append(String.format("%-8s %-24s %-15s%n", "ID", "NAMA", "NO HP"));
+        sb.append("-------------------------------------------------\n");
+        for (Anggota a : getDaftarAnggota()) {
+            sb.append(String.format("%-8s %-24s %-15s%n", a.getId(), a.getNama(), a.getNoHp()));
+        }
+        sb.append("\nJumlah anggota: ").append(dataAnggota.size());
+        return sb.toString();
+    }
+
+    public String getInfoTokoTeks() {
+        return "Toko            : " + namaToko + "\n"
+                + "Gudang          : " + gudang.getNama() + "\n"
+                + "Kapasitas       : " + gudang.getKapasitas() + " alat\n"
+                + "Terisi          : " + daftarAlat.size() + " alat\n"
+                + "Sisa ruang      : " + (gudang.getKapasitas() - daftarAlat.size()) + " alat\n"
+                + "Anggota         : " + dataAnggota.size() + " orang\n"
+                + "Total transaksi : " + TransaksiSewa.getNomorTransaksi();
+    }
+
+    public String bacaLogTeks() {
+        File fileLog = new File(TransaksiSewa.FILE_LOG);
+        StringBuilder sb = new StringBuilder();
+        try (Scanner mesinBaca = new Scanner(fileLog)) {
+            while (mesinBaca.hasNextLine()) {
+                sb.append(mesinBaca.nextLine()).append("\n");
+            }
+        } catch (FileNotFoundException e) {
+            return "Belum ada transaksi sewa.";
+        }
+        return sb.length() == 0 ? "Belum ada transaksi sewa." : sb.toString();
     }
 }

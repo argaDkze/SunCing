@@ -5,6 +5,7 @@
 package com.mycompany.sistempenyewaanalatpancing;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 /**
@@ -36,30 +37,55 @@ public class TransaksiSewa {
         }
     }
 
-    public static void prosesSewa(Anggota penyewa, Alatpancing alat, int hari) throws DataTidakValidException {
+    // Versi GUI lama: tanggal sewa = hari ini, diskon anggota selalu diterapkan
+    public static String prosesSewaTeks(Anggota penyewa, Alatpancing alat, int hari) throws DataTidakValidException {
+        return prosesSewaTeks(penyewa, alat, hari, LocalDate.now(), true);
+    }
+
+    // Versi GUI Pertemuan 14: tanggal sewa dan diskon anggota dipilih dari form
+    public static String prosesSewaTeks(Anggota penyewa, Alatpancing alat, int hari,
+            LocalDate tanggalSewa, boolean diskonAnggota) throws DataTidakValidException {
+        if (penyewa == null || alat == null) {
+            throw new DataTidakValidException("Anggota dan alat harus dipilih!");
+        }
+        if (tanggalSewa == null) {
+            throw new DataTidakValidException("Tanggal sewa tidak boleh kosong!");
+        }
         if (hari <= 0) {
             throw new DataTidakValidException("Lama sewa harus lebih dari 0 hari!");
+        }
+        if (!alat.isTersedia()) {
+            throw new DataTidakValidException(alat.getNama() + " sedang dinonaktifkan dan tidak bisa disewa!");
         }
         if (!alat.kurangiStok()) {
             throw new DataTidakValidException("Stok " + alat.getNama() + " habis, transaksi dibatalkan!");
         }
 
         nomorTransaksi++;
-        double total = alat.hitungBiayaSewa(hari, true);
+        double total = diskonAnggota ? alat.hitungBiayaSewa(hari, true) : alat.hitungBiayaSewa(hari);
+        String ketDiskon = diskonAnggota ? " (sudah diskon anggota 10%%)" : " (tanpa diskon anggota)";
 
-        System.out.println("\n===== STRUK TRANSAKSI SEWA =====");
-        System.out.printf("No. Transaksi : TRX-%03d%n", nomorTransaksi);
-        System.out.println("Penyewa       : " + penyewa.getNama() + " (" + penyewa.getId() + ")");
-        System.out.println("Alat          : " + alat.getNama() + " (" + alat.getJenis() + ")");
-        System.out.println("Lama sewa     : " + hari + " hari");
-        System.out.printf("Total biaya   : Rp%.0f (sudah diskon anggota 10%%)%n", total);
-        System.out.println("Sisa stok     : " + alat.getStok());
-        System.out.println("Status        : BERHASIL");
-        System.out.println("================================");
+        String struk = "===== STRUK TRANSAKSI SEWA =====\n"
+                + String.format("No. Transaksi : TRX-%03d%n", nomorTransaksi)
+                + "Penyewa       : " + penyewa.getNama() + " (" + penyewa.getId() + ")\n"
+                + "Alat          : " + alat.getNama() + " (" + alat.getJenis() + ")\n"
+                + "Tanggal sewa  : " + tanggalSewa + "\n"
+                + "Jatuh tempo   : " + tanggalSewa.plusDays(hari) + "\n"
+                + "Lama sewa     : " + hari + " hari\n"
+                + String.format("Total biaya   : Rp%.0f" + ketDiskon + "%n", total)
+                + "Sisa stok     : " + alat.getStok() + "\n"
+                + "Status        : BERHASIL\n"
+                + "================================";
 
-        catatLog(String.format("TRX-%03d | %s (%s) | %s (%s) | %d hari | Rp%.0f",
+        catatLog(String.format("TRX-%03d | %s (%s) | %s (%s) | %s | %d hari | Rp%.0f",
                 nomorTransaksi, penyewa.getNama(), penyewa.getId(),
-                alat.getNama(), alat.getJenis(), hari, total));
+                alat.getNama(), alat.getJenis(), tanggalSewa, hari, total));
+        return struk;
+    }
+
+    // Versi CLI: tetap dipertahankan, kini memakai prosesSewaTeks()
+    public static void prosesSewa(Anggota penyewa, Alatpancing alat, int hari) throws DataTidakValidException {
+        System.out.println("\n" + prosesSewaTeks(penyewa, alat, hari));
         System.out.println("Log transaksi dicatat ke " + FILE_LOG);
     }
 }

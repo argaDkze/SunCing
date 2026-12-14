@@ -10,6 +10,8 @@ package com.mycompany.sistempenyewaanalatpancing;
  */
 public class Aksesoris extends Alatpancing implements Dapatdisewa {
 
+    private static final long serialVersionUID = 1L;
+
     private String jenisAksesoris;
     private int jumlahItem;
 
@@ -72,6 +74,11 @@ public class Aksesoris extends Alatpancing implements Dapatdisewa {
         } else {
             System.out.println("Stok " + getNama() + " habis, tidak bisa disewa!");
         }
+    }
+
+    @Override
+    public String getInfoTeks() {
+        return super.getInfoTeks() + "\n   Jenis: " + jenisAksesoris + " | Isi: " + jumlahItem + " item";
     }
 
     @Override

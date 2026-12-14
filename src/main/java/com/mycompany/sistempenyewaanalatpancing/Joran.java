@@ -11,6 +11,8 @@ package com.mycompany.sistempenyewaanalatpancing;
 // SUBCLASS 1
 public class Joran extends Alatpancing implements Dapatdisewa, Dapatdinilai {
 
+    private static final long serialVersionUID = 1L;
+
     private int panjangCm;
     private String bahan;
     private int totalRating;
@@ -86,6 +88,12 @@ public class Joran extends Alatpancing implements Dapatdisewa, Dapatdinilai {
             return 0;
         }
         return (double) totalRating / jumlahRating;
+    }
+
+    @Override
+    public String getInfoTeks() {
+        return super.getInfoTeks() + "\n   Panjang: " + panjangCm + " cm | Bahan: " + bahan + "\n   Rating: " + (jumlahRating == 0 ? "belum ada"
+                : String.format("%.1f (%d ulasan)", getRataRating(), jumlahRating));
     }
 
     @Override

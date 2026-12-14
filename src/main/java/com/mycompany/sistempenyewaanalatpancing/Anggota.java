@@ -21,11 +21,20 @@ public class Anggota implements Serializable {
     private String id;
     private String nama;
     private String noHp;
+    private String email; // field baru: null pada data lama, dibaca lewat getEmail()
+
+    public static final String POLA_EMAIL = "^[\\w.-]+@[\\w.-]+\\.[a-zA-Z]{2,}$";
 
     public Anggota(String id, String nama, String noHp) throws DataTidakValidException {
         setId(id);
         setNama(nama);
         setNoHp(noHp);
+        this.email = "-";
+    }
+
+    public Anggota(String id, String nama, String noHp, String email) throws DataTidakValidException {
+        this(id, nama, noHp);
+        setEmail(email);
     }
 
     public String getId() {
@@ -38,6 +47,10 @@ public class Anggota implements Serializable {
 
     public String getNoHp() {
         return noHp;
+    }
+
+    public String getEmail() {
+        return (email == null) ? "-" : email;
     }
 
     public void setId(String id) throws DataTidakValidException {
@@ -59,6 +72,18 @@ public class Anggota implements Serializable {
             throw new DataTidakValidException("Nomor HP minimal 10 karakter!");
         }
         this.noHp = noHp.trim();
+    }
+
+    public void setEmail(String email) throws DataTidakValidException {
+        if (email == null || !email.trim().matches(POLA_EMAIL)) {
+            throw new DataTidakValidException("Format email tidak valid!");
+        }
+        this.email = email.trim().toLowerCase();
+    }
+
+    @Override
+    public String toString() {
+        return id + " - " + nama;
     }
 
     public void tampilkanInfo() {

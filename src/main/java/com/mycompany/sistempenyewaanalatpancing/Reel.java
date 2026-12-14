@@ -11,6 +11,8 @@ package com.mycompany.sistempenyewaanalatpancing;
 // SUBCLASS 2
 public class Reel extends Alatpancing implements Dapatdisewa, Dapatdinilai {
 
+    private static final long serialVersionUID = 1L;
+
     private String tipeReel;
     private double gearRatio;
     private int totalRating;
@@ -86,6 +88,12 @@ public class Reel extends Alatpancing implements Dapatdisewa, Dapatdinilai {
             return 0;
         }
         return (double) totalRating / jumlahRating;
+    }
+
+    @Override
+    public String getInfoTeks() {
+        return super.getInfoTeks() + "\n   Tipe: " + tipeReel + " | Gear Ratio: " + gearRatio + "\n   Rating: " + (jumlahRating == 0 ? "belum ada"
+                : String.format("%.1f (%d ulasan)", getRataRating(), jumlahRating));
     }
 
     @Override

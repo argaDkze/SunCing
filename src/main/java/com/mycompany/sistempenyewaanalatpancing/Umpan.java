@@ -11,6 +11,8 @@ package com.mycompany.sistempenyewaanalatpancing;
 // SUBCLASS 4 
 public class Umpan extends Alatpancing implements Dapatdinilai {
 
+    private static final long serialVersionUID = 1L;
+
     private String jenisUmpan;
     private int beratGram;
     private int totalRating;
@@ -80,6 +82,12 @@ public class Umpan extends Alatpancing implements Dapatdinilai {
             return 0;
         }
         return (double) totalRating / jumlahRating;
+    }
+
+    @Override
+    public String getInfoTeks() {
+        return super.getInfoTeks() + "\n   Jenis Umpan: " + jenisUmpan + " | Berat: " + beratGram + " gram" + "\n   Rating: " + (jumlahRating == 0 ? "belum ada"
+                : String.format("%.1f (%d ulasan)", getRataRating(), jumlahRating));
     }
 
     @Override
