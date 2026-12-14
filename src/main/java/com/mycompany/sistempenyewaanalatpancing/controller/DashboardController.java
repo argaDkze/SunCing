@@ -1,5 +1,9 @@
-package com.mycompany.sistempenyewaanalatpancing;
+package com.mycompany.sistempenyewaanalatpancing.controller;
 
+import com.mycompany.sistempenyewaanalatpancing.model.*;
+import com.mycompany.sistempenyewaanalatpancing.view.DialogHelper;
+import static com.mycompany.sistempenyewaanalatpancing.controller.ValidasiForm.*;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -8,10 +12,10 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.Control;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
-import javafx.scene.control.Control;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -30,13 +34,21 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
 
+/**
+ * Controller untuk DashboardView.fxml: menerima event, memanggil model, memperbarui view.
+ *
+ * Mekanisme penghubung FXML - Java:
+ *   1. fx:controller pada root FXML menunjuk class ini
+ *   2. setiap fx:id di FXML = nama variabel @FXML di bawah (harus identik)
+ *   3. FXMLLoader menyuntikkan objek ke variabel @FXML, lalu memanggil initialize()
+ *   4. data model (TokoPancing) diberikan setelah load lewat inisialisasi()
+ */
 public class DashboardController {
 
-    private static final String STYLE_ERROR = "-fx-border-color: #c0392b; -fx-border-width: 1.5;";
     private static final String POLA_KODE = "^[A-Za-z]{2}\\d{2,3}$";
     private static final String POLA_HP = "^(\\+62|62|0)8\\d{8,11}$";
     private static final String POLA_NAMA = "^[\\p{L} .'-]+$";
-    private static final int MAKS_HARI_SEWA = 30;
+    private static final int MAKS_HARI_SEWA = TokoPancing.MAKS_HARI_SEWA;
 
     private TokoPancing toko;
     private Runnable aksiLogout;
@@ -117,11 +129,16 @@ public class DashboardController {
     @FXML private TextField tfHariDenda;
     @FXML private Label lblErrHariDenda;
     @FXML private Label lblHasilDenda;
+    @FXML private ComboBox<TransaksiSewa> cbTransaksi;
+    @FXML private DatePicker dpTanggalKembali;
 
     // ===================== Tab Info & Log =====================
     @FXML private TextArea taInfo;
 
-
+    // =========================================================================
+    //  INISIALISASI
+    // =========================================================================
+    /** Dipanggil otomatis oleh FXMLLoader setelah seluruh @FXML selesai disuntikkan. */
     @FXML
     public void initialize() {
         cbFilterJenis.getItems().addAll("Semua", "Joran", "Reel", "Aksesoris", "Umpan");
@@ -148,7 +165,13 @@ public class DashboardController {
                 (obs, lama, baru) -> muatUlangTab(baru));
     }
 
-    /** Menerima data model dari AplikasiPancing setelah FXML selesai dimuat. */
+    /**
+     * Dependency Injection dari AplikasiPancing setelah FXML dimuat.
+     *
+     * @param toko       model bersama
+     * @param petugas    nama petugas yang login
+     * @param aksiLogout aksi kembali ke halaman login
+     */
     public void inisialisasi(TokoPancing toko, String petugas, Runnable aksiLogout) {
         this.toko = toko;
         this.aksiLogout = aksiLogout;
@@ -175,6 +198,7 @@ public class DashboardController {
             setStatus("Pilih anggota, alat, tanggal, dan lama sewa.");
         } else if (tab == tabDenda) {
             segarkanComboAlat(cbAlatDenda);
+            segarkanComboTransaksi();
             lblHasilDenda.setText("");
             setStatus("Pilih alat dan jumlah hari keterlambatan.");
         } else if (tab == tabInfo) {
@@ -182,25 +206,22 @@ public class DashboardController {
         }
     }
 
+    /** Menyimpan data; dipakai tombol Simpan dan shortcut Ctrl+S. */
     @FXML
-    private void handleShortcut(KeyEvent event) {
-        if (event.isControlDown() && event.getCode() == KeyCode.S) {
-            handleSimpanData();
-            event.consume();
+    public void handleSimpanData() {
+        if (toko != null && simpan()) {
+            setStatus("Data berhasil disimpan ke " + TokoPancing.FILE_DATA + ".");
+            DialogHelper.info("Data Tersimpan", "Data toko berhasil disimpan ke " + TokoPancing.FILE_DATA + ".");
         }
     }
 
-    @FXML
-    private void handleSimpanData() {
-        if (toko == null) {
-            return;
-        }
-        if (toko.simpanDataKeFile()) {
-            setStatus("Data berhasil disimpan ke " + TokoPancing.FILE_DATA + ".");
-            DialogHelper.info("Data Tersimpan", "Data toko berhasil disimpan ke " + TokoPancing.FILE_DATA + ".");
-        } else {
-            DialogHelper.galat("Gagal Menyimpan", "Data tidak dapat ditulis ke " + TokoPancing.FILE_DATA
-                    + ".\nPeriksa izin folder aplikasi.");
+    private boolean simpan() {
+        try {
+            toko.simpanDataKeFile();
+            return true;
+        } catch (IOException e) {
+            DialogHelper.galat("Gagal Menyimpan", "Data tidak dapat ditulis: " + e.getMessage());
+            return false;
         }
     }
 
@@ -211,8 +232,7 @@ public class DashboardController {
             setStatus("Logout dibatalkan.");
             return;
         }
-        if (!toko.simpanDataKeFile()) {
-            DialogHelper.galat("Gagal Menyimpan", "Data tidak dapat disimpan, logout dibatalkan.");
+        if (!simpan()) {
             return;
         }
         aksiLogout.run();
@@ -349,9 +369,6 @@ public class DashboardController {
         }
         try {
             double harga = Double.parseDouble(input.get().trim());
-            if (harga > 1_000_000) {
-                throw new DataTidakValidException("Harga sewa maksimal Rp1.000.000 per hari!");
-            }
             alat.setHargaPerHari(harga);
             segarkanDaftarAlat();
             setStatus("Harga " + alat.getNama() + " diperbarui.");
@@ -404,7 +421,7 @@ public class DashboardController {
             segarkanDaftarAlat();
             setStatus("Alat " + alat.getNama() + " dihapus.");
             DialogHelper.info("Terhapus", "Data alat \"" + alat.getNama() + "\" telah dihapus.");
-        } catch (AlatTidakDitemukanException e) {
+        } catch (AlatTidakDitemukanException | DataTidakValidException e) {
             DialogHelper.galat("Gagal Menghapus", e.getMessage());
         }
     }
@@ -459,6 +476,11 @@ public class DashboardController {
         }
     }
 
+    /**
+     * KeyEvent (KEY_TYPED): memfilter karakter saat diketik. event.getCharacter() dicek,
+     * event.consume() membuang karakter yang tidak diizinkan. event.getSource() dipakai
+     * untuk membedakan kolom yang mengizinkan titik (harga) atau plus (nomor HP).
+     */
     @FXML
     private void handleHanyaAngka(KeyEvent event) {
         String karakter = event.getCharacter();
@@ -515,7 +537,7 @@ public class DashboardController {
 
         // --- Nama (panjang), harga (tipe + rentang), stok (tipe + rentang) ---
         String nama = bacaTeks(tfNama, lblErrNama, "Nama alat", 3, 40);
-        Double harga = bacaDouble(tfHarga, lblErrHarga, "Harga sewa", 1, 1_000_000);
+        Double harga = bacaDouble(tfHarga, lblErrHarga, "Harga sewa", 1, Alatpancing.HARGA_MAKSIMAL);
         Integer stok = bacaInt(tfStok, lblErrStok, "Stok", 0, 1000);
         valid &= (nama != null) & (harga != null) & (stok != null);
 
@@ -571,22 +593,8 @@ public class DashboardController {
             return;
         }
 
-        // --- Pembuatan objek: model memvalidasi sekali lagi dan bisa melempar exception ---
         try {
-            Alatpancing alat;
-            switch (jenis) {
-                case "Joran":
-                    alat = new Joran(kode, nama, harga, stok, k1Int, k2Teks);
-                    break;
-                case "Reel":
-                    alat = new Reel(kode, nama, harga, stok, k1Teks, k2Dec);
-                    break;
-                case "Aksesoris":
-                    alat = new Aksesoris(kode, nama, harga, stok, k1Teks, k2Int);
-                    break;
-                default:
-                    alat = new Umpan(kode, nama, harga, stok, k1Teks, k2Int);
-            }
+            Alatpancing alat = buatAlat(jenis, kode, nama, harga, stok, k1Int, k2Int, k2Dec, k1Teks, k2Teks);
             alat.setKondisi(cbKondisi.getValue());
             alat.setTanggalMasuk(tanggal);
             alat.setCatatan(taCatatan.getText());
@@ -601,6 +609,22 @@ public class DashboardController {
             DialogHelper.galat("Data Tidak Valid", e.getMessage());
         } catch (Exception e) {
             DialogHelper.galatSistem(e);
+        }
+    }
+
+    /** Factory objek alat sesuai jenis; model memvalidasi ulang isinya. */
+    private Alatpancing buatAlat(String jenis, String kode, String nama, double harga, int stok,
+            Integer k1Int, Integer k2Int, Double k2Dec, String k1Teks, String k2Teks)
+            throws DataTidakValidException {
+        switch (jenis) {
+            case "Joran":
+                return new Joran(kode, nama, harga, stok, k1Int, k2Teks);
+            case "Reel":
+                return new Reel(kode, nama, harga, stok, k1Teks, k2Dec);
+            case "Aksesoris":
+                return new Aksesoris(kode, nama, harga, stok, k1Teks, k2Int);
+            default:
+                return new Umpan(kode, nama, harga, stok, k1Teks, k2Int);
         }
     }
 
@@ -751,6 +775,7 @@ public class DashboardController {
     // =========================================================================
     //  TAB 4 : TRANSAKSI SEWA
     // =========================================================================
+    /** ActionEvent: dipakai bersama oleh ComboBox alat dan CheckBox diskon. */
     @FXML
     private void handleHitungEstimasi(ActionEvent event) {
         perbaruiEstimasi();
@@ -850,19 +875,19 @@ public class DashboardController {
         }
 
         try {
-            String struk = TransaksiSewa.prosesSewaTeks(penyewa, alat, hari, tanggal, chkDiskonAnggota.isSelected());
-            taStruk.setText(struk);
+            TransaksiSewa trx = toko.prosesSewa(penyewa, alat, hari, tanggal, chkDiskonAnggota.isSelected());
+            taStruk.setText(trx.getStruk());
             tfHariSewa.clear();
             segarkanComboAlat(cbAlatSewa);
             segarkanDaftarAlat();
             perbaruiEstimasi();
-            String nomor = String.format("TRX-%03d", TransaksiSewa.getNomorTransaksi());
+            String nomor = trx.getKodeTransaksi();
             setStatus("Transaksi " + nomor + " berhasil.");
-            DialogHelper.info("Transaksi Berhasil", "Transaksi " + nomor + " berhasil dicatat.\nStruk tampil pada panel di bawah.");
+            DialogHelper.info("Transaksi Berhasil", "Transaksi " + nomor + " berhasil dicatat dan disimpan.\nStruk tampil pada panel di bawah.");
         } catch (DataTidakValidException e) {
             DialogHelper.galat("Transaksi Gagal", e.getMessage());
-        } catch (Exception e) {
-            DialogHelper.galatSistem(e);
+        } catch (IOException e) {
+            DialogHelper.galat("Gagal Menyimpan", "Transaksi dibatalkan: " + e.getMessage());
         }
     }
 
@@ -903,6 +928,36 @@ public class DashboardController {
     }
 
     // =========================================================================
+    //  PENGEMBALIAN ALAT
+    // =========================================================================
+    private void segarkanComboTransaksi() {
+        cbTransaksi.setValue(null);
+        cbTransaksi.getItems().setAll(toko.getTransaksiAktif());
+        dpTanggalKembali.setValue(LocalDate.now());
+    }
+
+    @FXML
+    private void handleKembalikan() {
+        TransaksiSewa trx = cbTransaksi.getValue();
+        if (trx == null) {
+            DialogHelper.peringatan("Belum Memilih", "Pilih transaksi yang akan dikembalikan.");
+            return;
+        }
+        try {
+            double denda = toko.kembalikanAlat(trx, dpTanggalKembali.getValue());
+            segarkanComboTransaksi();
+            segarkanComboAlat(cbAlatDenda);
+            setStatus(trx.getKodeTransaksi() + " dikembalikan.");
+            DialogHelper.info("Pengembalian Berhasil",
+                    trx.getKodeTransaksi() + " selesai.\nDenda: Rp" + String.format("%,.0f", denda));
+        } catch (DataTidakValidException e) {
+            DialogHelper.galat("Pengembalian Gagal", e.getMessage());
+        } catch (IOException e) {
+            DialogHelper.galat("Gagal Menyimpan", e.getMessage());
+        }
+    }
+
+    // =========================================================================
     //  TAB 6 : INFO & LOG
     // =========================================================================
     @FXML
@@ -911,79 +966,11 @@ public class DashboardController {
     }
 
     private void segarkanInfo() {
-        taInfo.setText(toko.getInfoTokoTeks() + "\n\n===== LOG TRANSAKSI =====\n" + toko.bacaLogTeks());
-        setStatus("Info toko diperbarui.");
-    }
-
-    // =========================================================================
-    //  HELPER VALIDASI & UI
-    // =========================================================================
-    private void tandaiError(Control kontrol, Label label, String pesan) {
-        label.setText(pesan);
-        kontrol.setStyle(STYLE_ERROR);
-    }
-
-    private void bersihkanError(Label label, Control kontrol) {
-        label.setText("");
-        kontrol.setStyle("");
-    }
-
-    /** Validasi teks: keberadaan (trim) + panjang karakter. Mengembalikan null jika tidak valid. */
-    private String bacaTeks(TextField field, Label err, String nama, int min, int maks) {
-        String teks = field.getText().trim();
-        if (teks.isEmpty()) {
-            tandaiError(field, err, nama + " wajib diisi.");
-            return null;
-        }
-        if (teks.length() < min || teks.length() > maks) {
-            tandaiError(field, err, nama + " harus " + min + "-" + maks + " karakter.");
-            return null;
-        }
-        return teks;
-    }
-
-    /** Validasi bilangan bulat: keberadaan, tipe data (try-catch NumberFormatException), rentang. */
-    private Integer bacaInt(TextField field, Label err, String nama, int min, int maks) {
-        String teks = field.getText().trim();
-        if (teks.isEmpty()) {
-            tandaiError(field, err, nama + " wajib diisi.");
-            return null;
-        }
         try {
-            int nilai = Integer.parseInt(teks);
-            if (nilai < min || nilai > maks) {
-                tandaiError(field, err, nama + " harus antara " + min + " dan " + maks + ".");
-                return null;
-            }
-            return nilai;
-        } catch (NumberFormatException e) {
-            tandaiError(field, err, nama + " harus berupa angka bulat.");
-            return null;
-        }
-    }
-
-    /** Validasi bilangan desimal: format regex, konversi (try-catch), rentang. */
-    private Double bacaDouble(TextField field, Label err, String nama, double min, double maks) {
-        String teks = field.getText().trim();
-        if (teks.isEmpty()) {
-            tandaiError(field, err, nama + " wajib diisi.");
-            return null;
-        }
-        if (!teks.matches("\\d+(\\.\\d+)?")) {
-            tandaiError(field, err, nama + " harus berupa angka (desimal pakai titik).");
-            return null;
-        }
-        try {
-            double nilai = Double.parseDouble(teks);
-            if (nilai < min || nilai > maks) {
-                tandaiError(field, err, nama + " harus antara " + String.format("%,.0f", min)
-                        + " dan " + String.format("%,.0f", maks) + ".");
-                return null;
-            }
-            return nilai;
-        } catch (NumberFormatException e) {
-            tandaiError(field, err, nama + " harus berupa angka.");
-            return null;
+            taInfo.setText(toko.getInfoTokoTeks() + "\n\n===== LOG TRANSAKSI =====\n" + toko.bacaLogTeks());
+            setStatus("Info toko diperbarui.");
+        } catch (IOException e) {
+            DialogHelper.galat("Gagal Membaca Log", e.getMessage());
         }
     }
 

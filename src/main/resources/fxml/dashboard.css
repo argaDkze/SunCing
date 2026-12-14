@@ -1,0 +1,70 @@
+.root {
+    -fx-font-size: 13px;
+}
+
+.navbar {
+    -fx-background-color: #0b5394;
+    -fx-padding: 12 18 12 18;
+}
+.navbar-judul {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+.navbar-user {
+    -fx-text-fill: white;
+}
+
+.panel {
+    -fx-padding: 15;
+}
+.judul-panel {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0b5394;
+}
+.sub-judul {
+    -fx-font-weight: bold;
+    -fx-text-fill: #333333;
+}
+
+.btn-primary, .btn-danger, .btn-success {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4;
+    -fx-cursor: hand;
+    -fx-padding: 6 14 6 14;
+}
+.btn-primary { -fx-background-color: #0b5394; }
+.btn-primary:hover { -fx-background-color: #1d7bd1; }
+.btn-danger { -fx-background-color: #c0392b; }
+.btn-danger:hover { -fx-background-color: #e74c3c; }
+.btn-success { -fx-background-color: #2e7d32; }
+.btn-success:hover { -fx-background-color: #43a047; }
+
+.error-text {
+    -fx-text-fill: #c0392b;
+    -fx-font-size: 11px;
+}
+.hint-text {
+    -fx-text-fill: #888888;
+    -fx-font-size: 11px;
+}
+.estimasi {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0b5394;
+}
+.hasil-denda {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #c0392b;
+}
+.mono {
+    -fx-font-family: monospace;
+}
+.status-bar {
+    -fx-background-color: #cfd8e3;
+    -fx-padding: 6 14 6 14;
+    -fx-font-size: 11px;
+}

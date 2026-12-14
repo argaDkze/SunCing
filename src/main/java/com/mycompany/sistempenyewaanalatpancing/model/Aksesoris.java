@@ -1,8 +1,4 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
-package com.mycompany.sistempenyewaanalatpancing;
+package com.mycompany.sistempenyewaanalatpancing.model;
 
 /**
  *
@@ -66,24 +62,12 @@ public class Aksesoris extends Alatpancing implements Dapatdisewa {
     }
 
     @Override
-    public void prosesSewaFisik() {
-        if (kurangiStok()) {
-            System.out.println("Aksesoris " + getNama() + " dihitung ulang isinya (" + jumlahItem
-                    + " item), lalu diserahkan ke penyewa.");
-            System.out.println("Sisa stok: " + getStok());
-        } else {
-            System.out.println("Stok " + getNama() + " habis, tidak bisa disewa!");
-        }
+    public String prosesSewaFisik() {
+        return "Aksesoris " + getNama() + " dihitung ulang isinya sebelum diserahkan.";
     }
 
     @Override
     public String getInfoTeks() {
         return super.getInfoTeks() + "\n   Jenis: " + jenisAksesoris + " | Isi: " + jumlahItem + " item";
-    }
-
-    @Override
-    public void tampilkanInfo() {
-        super.tampilkanInfo();
-        System.out.println("         -> Jenis: " + jenisAksesoris + " | Isi: " + jumlahItem + " item");
     }
 }

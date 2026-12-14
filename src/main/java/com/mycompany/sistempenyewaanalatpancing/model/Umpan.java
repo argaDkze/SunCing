@@ -1,22 +1,16 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
-package com.mycompany.sistempenyewaanalatpancing;
+package com.mycompany.sistempenyewaanalatpancing.model;
 
 /**
  *
  * @author Hype AMD
  */
-// SUBCLASS 4 
-public class Umpan extends Alatpancing implements Dapatdinilai {
+public class Umpan extends Alatpancing implements Dapatdisewa, Dapatdinilai {
 
     private static final long serialVersionUID = 1L;
 
     private String jenisUmpan;
     private int beratGram;
-    private int totalRating;
-    private int jumlahRating;
+    private final Rating rating = new Rating();
 
     public Umpan(String kode, String nama, double hargaPerHari, int stok,
                  String jenisUmpan, int beratGram) throws DataTidakValidException {
@@ -67,37 +61,22 @@ public class Umpan extends Alatpancing implements Dapatdinilai {
     }
 
     @Override
-    public void beriRating(int rating) throws DataTidakValidException {
-        if (rating < RATING_MIN || rating > RATING_MAX) {
-            throw new DataTidakValidException("Rating harus antara " + RATING_MIN + " - " + RATING_MAX + "!");
-        }
-        totalRating = totalRating + rating;
-        jumlahRating++;
-        System.out.println("Rating " + rating + " untuk " + getNama() + " tersimpan.");
+    public void beriRating(int nilai) throws DataTidakValidException {
+        rating.tambah(nilai);
     }
 
     @Override
     public double getRataRating() {
-        if (jumlahRating == 0) {
-            return 0;
-        }
-        return (double) totalRating / jumlahRating;
+        return rating.getRata();
     }
 
     @Override
     public String getInfoTeks() {
-        return super.getInfoTeks() + "\n   Jenis Umpan: " + jenisUmpan + " | Berat: " + beratGram + " gram" + "\n   Rating: " + (jumlahRating == 0 ? "belum ada"
-                : String.format("%.1f (%d ulasan)", getRataRating(), jumlahRating));
+        return super.getInfoTeks() + "\n   Jenis Umpan: " + jenisUmpan + " | Berat: " + beratGram + " gram" + "\n   Rating: " + rating;
     }
 
     @Override
-    public void tampilkanInfo() {
-        super.tampilkanInfo();
-        System.out.println("         -> Jenis Umpan: " + jenisUmpan + " | Berat: " + beratGram + " gram");
-        if (jumlahRating == 0) {
-            System.out.println("         -> Rating: belum ada");
-        } else {
-            System.out.printf("         -> Rating: %.1f (%d ulasan)%n", getRataRating(), jumlahRating);
-        }
+    public String prosesSewaFisik() {
+        return "Umpan " + getNama() + " dicek kesegaran dan kemasannya sebelum diserahkan.";
     }
 }

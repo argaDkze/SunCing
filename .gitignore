@@ -1,3 +1,5 @@
 target/
 log_transaksi.txt
 data_toko.dat
+
+data_toko.dat.*

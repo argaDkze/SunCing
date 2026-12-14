@@ -1,4 +1,4 @@
-package com.mycompany.sistempenyewaanalatpancing;
+package com.mycompany.sistempenyewaanalatpancing.view;
 
 import java.util.List;
 import java.util.Optional;

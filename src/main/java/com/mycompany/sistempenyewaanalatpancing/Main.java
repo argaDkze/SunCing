@@ -3,6 +3,9 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package com.mycompany.sistempenyewaanalatpancing;
+import com.mycompany.sistempenyewaanalatpancing.model.*;
+import java.io.IOException;
+import java.time.LocalDate;
 import java.util.*;
 
 public class Main {
@@ -26,22 +29,6 @@ public class Main {
     static String bacaString(String pesan) {
         System.out.print(pesan);
         return input.nextLine();
-    }
-
-    static void isiDataAwal(TokoPancing toko) {
-        try {
-            toko.tambahAlat(new Joran("JR01", "Daiwa Crossfire", 25000, 5, 240, "Carbon"));
-            toko.tambahAlat(new Joran("JR02", "Shimano FX", 30000, 3, 270, "Fiberglass"));
-            toko.tambahAlat(new Reel("RL01", "Shimano Sienna 2500", 20000, 4, "Spinning", 5.2));
-            toko.tambahAlat(new Aksesoris("AK01", "Paket Tackle Box", 10000, 10, "Tackle Box", 25));
-            toko.tambahAlat(new Umpan("UM01", "Umpan Jangkrik Premium", 8000, 20, "Jangkrik", 150));
-
-            toko.tambahAnggota(new Anggota("AG01", "Budi Santoso", "081234567890"));
-            toko.tambahAnggota(new Anggota("AG02", "Siti Aminah", "081345678901"));
-            toko.tambahAnggota(new Anggota("AG03", "Rizki Pratama", "082156789012"));
-        } catch (DataTidakValidException e) {
-            System.out.println("Gagal mengisi data awal: " + e.getMessage());
-        }
     }
 
     static void tambahData(TokoPancing toko) throws DataTidakValidException {
@@ -100,7 +87,7 @@ public class Main {
         try {
             ArrayList<Alatpancing> hasil = toko.cariAlat(kataKunci);
             System.out.println("Ditemukan " + hasil.size() + " alat:");
-            toko.tampilkanDaftar(hasil);
+            tampilkanAlat(hasil);
         } catch (AlatTidakDitemukanException e) {
             System.out.println("Pencarian gagal: " + e.getMessage());
         } finally {
@@ -123,36 +110,52 @@ public class Main {
             System.out.println("Anggota berhasil ditambahkan!");
         } else if (pilih == 2) {
             String id = bacaString("ID anggota yang dicari: ");
-            toko.cariAnggota(id);
+            Anggota a = toko.getAnggota(id);
+            System.out.println(a == null ? "ID anggota tidak terdaftar." : a + " | " + a.getNoHp());
         } else if (pilih == 3) {
-            toko.lihatSemuaAnggota();
+            toko.getDaftarAnggota().forEach(a -> System.out.println(a + " | " + a.getNoHp()));
         } else {
             System.out.println("Pilihan tidak valid!");
         }
     }
 
-    static void transaksiSewa(TokoPancing toko) throws DataTidakValidException {
-        System.out.println("\n--- TRANSAKSI SEWA (ASSOCIATION) ---");
+    static void transaksiSewa(TokoPancing toko) throws DataTidakValidException, IOException {
+        System.out.println("\n--- TRANSAKSI SEWA ---");
         String id = bacaString("ID anggota penyewa: ");
-
         if (!toko.anggotaAda(id)) {
-            System.out.println("ID anggota tidak terdaftar. Transaksi dibatalkan.");
-            return;
+            throw new DataTidakValidException("ID anggota tidak terdaftar.");
         }
-
-        Anggota penyewa = toko.getAnggota(id);
-        System.out.println("Halo, " + penyewa.getNama() + "! Pilih alat yang ingin disewa:");
-        toko.lihatPilihanAlat();
-
+        tampilkanAlat(toko.getDaftarAlat());
         int nomor = bacaInt("Nomor alat: ");
         if (nomor < 1 || nomor > toko.getJumlahAlat()) {
             throw new DataTidakValidException("Nomor alat harus 1 sampai " + toko.getJumlahAlat() + "!");
         }
-        Alatpancing alat = toko.getAlat(nomor - 1);
+        TransaksiSewa trx = toko.prosesSewa(toko.getAnggota(id), toko.getDaftarAlat().get(nomor - 1),
+                bacaInt("Lama sewa (hari): "), LocalDate.now(), true);
+        System.out.println(trx.getStruk());
+    }
 
-        int hari = bacaInt("Lama sewa (hari): ");
+    static void kembalikan(TokoPancing toko) throws DataTidakValidException, IOException {
+        List<TransaksiSewa> aktif = toko.getTransaksiAktif();
+        if (aktif.isEmpty()) {
+            System.out.println("Tidak ada alat yang sedang disewa.");
+            return;
+        }
+        for (int i = 0; i < aktif.size(); i++) {
+            System.out.println((i + 1) + ". " + aktif.get(i));
+        }
+        int nomor = bacaInt("Nomor transaksi: ");
+        if (nomor < 1 || nomor > aktif.size()) {
+            throw new DataTidakValidException("Pilihan tidak valid!");
+        }
+        double denda = toko.kembalikanAlat(aktif.get(nomor - 1), LocalDate.now());
+        System.out.printf("Alat dikembalikan. Denda: Rp%,.0f%n", denda);
+    }
 
-        TransaksiSewa.prosesSewa(penyewa, alat, hari);
+    static void tampilkanAlat(List<Alatpancing> daftar) {
+        for (int i = 0; i < daftar.size(); i++) {
+            System.out.println((i + 1) + ". " + daftar.get(i).getInfoTeks());
+        }
     }
 
     static void aksiKhusus(TokoPancing toko)
@@ -162,14 +165,14 @@ public class Main {
         Alatpancing alat = toko.cariByKode(kode);
 
         System.out.println("Alat terpilih: " + alat.getNama() + " (" + alat.getJenis() + ")");
-        System.out.println("1. Proses sewa fisik (serah terima alat)");
+        System.out.println("1. Cek serah terima alat (stok tidak berubah)");
         System.out.println("2. Beri rating");
         int pilih = bacaInt("Pilih aksi: ");
 
         if (pilih == 1) {
             if (alat instanceof Dapatdisewa) {
                 Dapatdisewa disewa = (Dapatdisewa) alat;
-                disewa.prosesSewaFisik();
+                System.out.println(disewa.prosesSewaFisik());
             } else {
                 System.out.println(alat.getJenis() + " tidak bisa disewa secara fisik.");
             }
@@ -207,11 +210,21 @@ public class Main {
         input.useLocale(Locale.US);
 
         TokoPancing toko = new TokoPancing("Mancing Mania");
-        // Deserialization otomatis saat program mulai; jika file belum ada, pakai data awal
-        if (!toko.muatDataDariFile()) {
-            isiDataAwal(toko);
+        try {
+            if (!toko.muatDataDariFile()) {
+                toko.isiDataAwal();
+            }
+        } catch (IOException | ClassNotFoundException e) {
+            System.out.println("Gagal memuat data: " + e.getMessage());
+            try {
+                System.out.println("File lama dicadangkan ke " + toko.cadangkanFileData());
+                toko.isiDataAwal();
+            } catch (IOException gagal) {
+                System.out.println("Tidak bisa mencadangkan file, program dihentikan.");
+                return;
+            }
         }
-        toko.bukaToko();
+        System.out.println(toko.getInfoTokoTeks());
 
         int pilihan = 0;
 
@@ -231,6 +244,7 @@ public class Main {
             System.out.println("10. Muat Data dari File (Deserialization)");
             System.out.println("11. Lihat Log Transaksi (.txt)");
             System.out.println("12. Simpan dan Keluar");
+            System.out.println("13. Kembalikan Alat");
             System.out.println("-------------------------------------");
 
             try {
@@ -242,7 +256,7 @@ public class Main {
                         break;
                     case 2:
                         System.out.println();
-                        toko.lihatSemuaAlat();
+                        tampilkanAlat(toko.getDaftarAlat());
                         break;
                     case 3:
                         cariAlat(toko);
@@ -261,25 +275,35 @@ public class Main {
                         break;
                     case 8:
                         System.out.println();
-                        toko.bukaToko();
+                        System.out.println(toko.getInfoTokoTeks());
                         break;
                     case 9:
                         toko.simpanDataKeFile();
                         break;
                     case 10:
-                        toko.muatDataDariFile();
+                        try {
+                            toko.muatDataDariFile();
+                        } catch (ClassNotFoundException e) {
+                            System.out.println("Gagal memuat: " + e.getMessage());
+                        }
                         break;
                     case 11:
                         System.out.println();
-                        toko.bacaLogTransaksi();
+                        System.out.println(toko.bacaLogTeks());
                         break;
                     case 12:
                         toko.simpanDataKeFile();
                         System.out.println("Terima kasih, sampai jumpa!");
                         break;
+                    case 13:
+                        kembalikan(toko);
+                        break;
                     default:
                         System.out.println("Menu tidak valid, coba lagi!");
                 }
+            } catch (IOException e) {
+                System.out.println("Gagal mengakses file: " + e.getMessage());
+                pilihan = 0;
             } catch (InputMismatchException e) {
                 System.out.println("Error: input harus berupa angka (desimal pakai titik)!");
                 input.nextLine();

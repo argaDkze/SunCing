@@ -1,8 +1,4 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- */
-
-package com.mycompany.sistempenyewaanalatpancing;
+package com.mycompany.sistempenyewaanalatpancing.model;
 
 /**
  *
@@ -29,7 +25,8 @@ public abstract class Alatpancing implements Serializable {
 
     public static final int MAKS_CATATAN = 200;
 
-    private static int totalAlat = 0;
+    public static final double HARGA_MAKSIMAL = 1_000_000;
+    private static final double DISKON_ANGGOTA = 0.10;
 
     public Alatpancing(String kode, String nama, double hargaPerHari, int stok) throws DataTidakValidException {
         setKode(kode);
@@ -69,8 +66,9 @@ public abstract class Alatpancing implements Serializable {
     }
 
     public void setHargaPerHari(double hargaPerHari) throws DataTidakValidException {
-        if (hargaPerHari <= 0) {
-            throw new DataTidakValidException("Harga sewa harus lebih dari 0!");
+        // !(x > 0) juga menolak NaN, batas atas menolak Infinity
+        if (!(hargaPerHari > 0) || hargaPerHari > HARGA_MAKSIMAL) {
+            throw new DataTidakValidException("Harga sewa harus lebih dari 0 dan maksimal Rp1.000.000!");
         }
         this.hargaPerHari = hargaPerHari;
     }
@@ -82,22 +80,16 @@ public abstract class Alatpancing implements Serializable {
         this.stok = stok;
     }
 
+    void kembalikanStok() {
+        stok++;
+    }
+
     public boolean kurangiStok() {
         if (stok > 0) {
             stok--;
             return true;
         }
         return false;
-    }
-
-    public static void catatAlatBaru() {
-        totalAlat++;
-    }
-
-    public static void catatAlatDihapus() {
-        if (totalAlat > 0) {
-            totalAlat--;
-        }
     }
 
     // ===================== Metadata tambahan =====================
@@ -153,14 +145,6 @@ public abstract class Alatpancing implements Serializable {
         setStok(stok + jumlah);
     }
 
-    public static int getTotalAlat() {
-        return totalAlat;
-    }
-
-    public static void setTotalAlat(int total) {
-        totalAlat = total;
-    }
-
     public String getJenis() {
         return "Alat Pancing";
     }
@@ -191,14 +175,9 @@ public abstract class Alatpancing implements Serializable {
     public double hitungBiayaSewa(int hari, boolean member) {
         double total = hitungBiayaSewa(hari);
         if (member) {
-            total = total - (total * 0.10);
+            total = total - (total * DISKON_ANGGOTA);
         }
         return total;
-    }
-
-    public void tampilkanInfo() {
-        System.out.printf("%-8s %-12s %-24s Rp%-10.0f %-5d%n",
-                kode, getJenis(), nama, hargaPerHari, stok);
     }
 
     public abstract double hitungDendaKeterlambatan(int hariTerlambat);

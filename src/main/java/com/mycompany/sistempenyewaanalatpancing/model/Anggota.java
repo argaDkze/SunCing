@@ -1,8 +1,4 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
-package com.mycompany.sistempenyewaanalatpancing;
+package com.mycompany.sistempenyewaanalatpancing.model;
 
 /**
  *
@@ -84,9 +80,5 @@ public class Anggota implements Serializable {
     @Override
     public String toString() {
         return id + " - " + nama;
-    }
-
-    public void tampilkanInfo() {
-        System.out.printf("%-8s %-24s %-15s%n", id, nama, noHp);
     }
 }
